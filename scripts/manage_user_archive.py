@@ -116,6 +116,8 @@ KEY_PLACEHOLDER = "占位字段"
 KEY_STATUS = "必填完成度"
 
 # Slot-scoped 必填字段映射: 每个餐次的 3 必填 (raw 字段名).
+# 2.2 起: 集中定义. ready_for_status / get-user / create-order 阻断 / slot_field_map
+# 都从这个常量读, 避免散落手写.
 SLOT_REQUIRED_FIELDS: dict[str, list[str]] = {
     "午餐": ["午餐目标热量kcal", "午餐配送地址", "午餐配送时间"],
     "晚餐": ["晚餐目标热量kcal", "晚餐配送地址", "晚餐配送时间"],
@@ -124,6 +126,22 @@ SLOT_REQUIRED_FIELDS: dict[str, list[str]] = {
 SLOT_ORDER_FIELDS: dict[str, list[str]] = {
     "午餐": ["午餐目标热量kcal", "午餐配送地址", "午餐配送时间", "联系电话"],
     "晚餐": ["晚餐目标热量kcal", "晚餐配送地址", "晚餐配送时间", "联系电话"],
+}
+# Slot 合法值 (跟 2.0/2.1 保持一致, 集中放在这里供 manage_orders 等其他模块 import).
+VALID_SLOTS: tuple[str, ...] = ("午餐", "晚餐")
+# Slot → 订单行字段 (本餐目标热量kcal / 配送地址 / 配送时间) 的映射,
+# 跟 SLOT_REQUIRED_FIELDS[slot] 一一对应 (同源, 减少散落手写).
+SLOT_USER_TO_ORDER_FIELDS: dict[str, dict[str, str]] = {
+    "午餐": {
+        "本餐目标热量kcal": "午餐目标热量kcal",
+        "配送地址": "午餐配送地址",
+        "配送时间": "午餐配送时间",
+    },
+    "晚餐": {
+        "本餐目标热量kcal": "晚餐目标热量kcal",
+        "配送地址": "晚餐配送地址",
+        "配送时间": "晚餐配送时间",
+    },
 }
 
 

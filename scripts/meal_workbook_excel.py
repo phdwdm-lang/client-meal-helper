@@ -15,6 +15,17 @@ ORDER_SHEET = "订单流水"
 MEAL_SHEET = "每日标准餐"
 SUMMARY_SHEET = "配餐计划汇总表"
 
+
+class FriendlyError(RuntimeError):
+    """用户友好的错误 (区别于底层 IO/ValueError).
+
+    主要用于:
+    - WPS 锁文件: 告诉用户"请先关 WPS 再试", 而不是裸 PermissionError
+    - 其他可读性更好的错误场景 (后续可扩展)
+
+    调用方可以 try/except FriendlyError 给客户更友好的提示.
+    """
+
 # 2.0: 用户档案 sheet 列定义.
 # 9 必填 (用户编号, 用户姓名, 午餐目标热量kcal, 晚餐目标热量kcal,
 #       午餐配送地址, 晚餐配送地址, 午餐配送时间, 晚餐配送时间, 联系电话)
@@ -542,6 +553,14 @@ def write_xlsx(path: Path, sheets: list[tuple[str, list[list[object]]]], hidden_
         "</styleSheet>"
     )
     path.parent.mkdir(parents=True, exist_ok=True)
+    # 2.2 起: WPS 锁文件友好提示. WPS / Excel 打开 xlsx 时会创建 `~${filename}` 锁文件.
+    # 写文件前检测锁文件存在 → raise FriendlyError 告诉用户先关 WPS, 避免 PermissionError 难懂.
+    lock_path = path.with_name(f"~${path.name}")
+    if lock_path.exists():
+        raise FriendlyError(
+            f"WPS 还在打开 {path.name}, 请先关 WPS 再试. "
+            f"锁文件路径: {lock_path}"
+        )
     temp_path = path.with_name(f".{path.name}.tmp")
     hidden_lookup = hidden_cols_per_sheet or {}
     with zipfile.ZipFile(temp_path, "w", zipfile.ZIP_DEFLATED) as zf:

@@ -44,6 +44,8 @@ from manage_user_archive import (
     KEY_STATUS,
     REQUIRED_USER_FIELDS,
     SLOT_ORDER_FIELDS,
+    SLOT_USER_TO_ORDER_FIELDS,
+    VALID_SLOTS,
     assess_required_status,
     display_field_name,
     display_field_value,
@@ -62,7 +64,6 @@ from meal_workbook_excel import (
 )
 
 WORKBOOK_FILE = "配餐工作表.xlsx"
-VALID_SLOTS = ("午餐", "晚餐")
 SLOT_TO_CODE = {"午餐": "L", "晚餐": "D"}
 
 
@@ -97,18 +98,13 @@ def build_order_id(target_date: str, user_id: str, slot: str) -> str:
 
 
 def slot_field_map(slot: str) -> dict[str, str]:
-    """返回订单行字段 → 用户档案字段 的映射 (按餐次)."""
-    if slot == "午餐":
-        return {
-            "本餐目标热量kcal": "午餐目标热量kcal",
-            "配送地址": "午餐配送地址",
-            "配送时间": "午餐配送时间",
-        }
-    return {
-        "本餐目标热量kcal": "晚餐目标热量kcal",
-        "配送地址": "晚餐配送地址",
-        "配送时间": "晚餐配送时间",
-    }
+    """返回订单行字段 → 用户档案字段 的映射 (按餐次).
+
+    2.2 起: 改成读 manage_user_archive.SLOT_USER_TO_ORDER_FIELDS 集中常量, 避免散落手写.
+    """
+    if slot not in SLOT_USER_TO_ORDER_FIELDS:
+        raise ValueError(f"slot 必须是 {VALID_SLOTS} 之一, got {slot!r}")
+    return dict(SLOT_USER_TO_ORDER_FIELDS[slot])
 
 
 def find_user(rows: list[dict[str, str]], user_id: str | None) -> tuple[int, dict[str, str]] | None:
@@ -546,6 +542,15 @@ def main(argv: list[str] | None = None) -> int:
     create_orders_parser.add_argument("--orders-json", dest="orders_json", required=True,
                                       help="Path to JSON array of order dicts (5 必传 + 5 可选覆盖字段 per item)")
     create_orders_parser.set_defaults(func=command_create_orders)
+
+    # 2.2 起: batch-create-orders 作为 create-orders 的 alias (名字更直白, 跟"批量" 语义对得上).
+    # 行为跟 create-orders 完全一致 (委托给 command_create_orders).
+    # 原 create-orders 保留 (backward compat).
+    batch_parser = subparsers.add_parser("batch-create-orders")
+    batch_parser.add_argument("--orders-json", dest="orders_json", required=True,
+                              help="Path to JSON array of order dicts (5 必传 + 5 可选覆盖字段 per item). "
+                                   "跟 create-orders --orders-json 行为一致.")
+    batch_parser.set_defaults(func=command_create_orders)
 
     args = parser.parse_args(argv)
     from workspace_state import resolve_workspace

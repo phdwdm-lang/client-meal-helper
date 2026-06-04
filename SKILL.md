@@ -1,6 +1,6 @@
 ---
 name: client-meal-helper
-description: 客户每日配餐助手（2.0）。每天帮客户维护主簿（用户档案 + 每日标准餐 + 订单流水），按客户预算自动反推缺失的营养目标，生成配餐方用的汇总表和番茄标签网站用的打印标签表。本地优先，无外部依赖。Use when the user needs to record daily meal orders, record standard meals, scale standard meal weights by user target calories, edit the main workbook through AI-driven create-user / update-user / create-order / delete-order / ai-estimate-meal commands, generate per-day 汇总表 and per-slot 标签表 workbooks, dry-run diffs, or list day-level output files. Backed by a local 配餐工作表.xlsx (long-lived) and 汇总表/年-月/ + 标签表/年-月/ (per-day exports).
+description: 客户每日配餐助手（2.0）。每天帮客户维护主簿（用户档案 + 每日标准餐 + 订单流水），按客户预算自动反推缺失的营养目标，生成配餐方用的汇总表和番茄标签网站用的打印标签表。本地优先，无外部依赖。Use when the user needs to record daily meal orders, record standard meals, scale standard meal weights by user target calories, edit the main workbook through AI-driven create-user / update-user / create-order / delete-order / ai-estimate-meal commands, generate per-day 汇总表 and per-slot 标签表 workbooks, dry-run diffs, or list day-level output files. Backed by a local 配餐工作表.xlsx (long-lived) and 汇总表/年-月/ + 标签表/年-月/ (per-day exports). 支持 slot-scoped 评估 (2.1: 单餐用户也能 create-order 该餐次, 不再被另一餐的 3 必填 = "未定" 卡住).
 ---
 
 # Client Meal Helper（客户配餐助手）— 2.0
@@ -65,7 +65,7 @@ The main workbook is **deliberately empty of the `配餐计划汇总表` sheet**
 
 ## 3 Sheet 字段定义
 
-### 用户档案（18 列，9 必填 + 9 非必填）
+### 用户档案（18 列：9 必填列 + 9 非必填列；其中 8 必填字段需客户告知, 用户编号 AI 自动分配, 不算 8 个之一）
 
 | # | 字段 | 必填？ | 备注 |
 |---|------|--------|------|
@@ -88,7 +88,7 @@ The main workbook is **deliberately empty of the `配餐计划汇总表` sheet**
 | 17 | **联系电话** | ✅ | 同上 |
 | 18 | 备注 | ❌ | 可空（健身房归属等） |
 
-**关键规则**：9 必填字段如果客户**没明说**，AI **必须主动反问**拿到值（可以是"未定"占位），**不能**用任何公式/规则自动填入。
+**关键规则**：8 必填字段 (用户编号 AI 自动分配, 不算 8 个之一) 如果客户**没明说**，AI **必须主动反问**拿到值（可以是"未定"占位），**不能**用任何公式/规则自动填入。
 
 ### 订单流水（10 列，一餐一行）
 
@@ -144,7 +144,7 @@ The main workbook is **deliberately empty of the `配餐计划汇总表` sheet**
 | `可录入订单(午餐)` | 午餐 3 必填 (目标热量/配送地址/配送时间) **+ 联系电话** 都 ok | create-order 下单判断 |
 | `可录入订单(晚餐)` | 晚餐 3 必填 (目标热量/配送地址/配送时间) **+ 联系电话** 都 ok | create-order 下单判断 |
 
-`create-order` 用 **slot-scoped** 评估 (该餐次的 3 必填 + 联系电话 = 4 字段), 不用 global 9 必填. **目的**: 解决单餐用户场景 — 用户只订一餐时, 另一餐的 3 必填 = "未定" 不再卡本餐下单 (跟"一餐一行" 数据模型对齐).
+`create-order` 用 **slot-scoped** 评估 (该餐次的 3 必填 + 联系电话 = 4 字段), 不用 global 8 必填 (用户编号 AI 自动分配, 不算 8 个之一). **目的**: 解决单餐用户场景 — 用户只订一餐时, 另一餐的 3 必填 = "未定" 不再卡本餐下单 (跟"一餐一行" 数据模型对齐).
 
 `可录入订单 = (所有 8 必填都 ok)`. Mavis 拿到 `可录入订单=false` 后必须：
 1. **告知客户**："您的档案还差 N 个必填项, 不能录入订单, 请先补全."
@@ -255,6 +255,59 @@ flowchart TD
     F6 -->|是| F8[generate-summary 真改]
     F8 --> F9[同样流程给 generate-labels]
     F9 --> L
+```
+
+#### ASCII 版本流程图 (2.2 起, WPS/纯文本渲染器友好)
+
+> GitHub/Obsidian 用户看上面 mermaid; WPS/不支持 mermaid 的渲染器看下面 ASCII.
+
+```text
+客户在 minimax 里说话
+        │
+        ▼
+  Mavis 解析意图
+        │
+   ┌────┼────┬──────────┬─────────────────┐
+   ▼    ▼    ▼          ▼                 ▼
+ 录入   录入  录入       录入              生成
+ 订餐   用户  标准餐     用户 +            /更新
+        │    │          标准餐            汇总
+        │    │          (一次多)          │
+        ▼    ▼                            ▼
+get-user                                  validate
+  │                                       --date 今天
+  ▼ (slot-scoped 评估)                     │
+  ┌─ 可录入订单(餐次)=true? ─┐              ▼
+  │  true      │  false      │          必填缺失?
+  │            │             │              │
+  │            │             │         ┌────┴────┐
+  ▼            ▼             ▼         │         │
+create-order  反问客户     update-user 是        否
+--餐次        补该餐次      补齐→回到             │
+              必填          get-user               ▼
+              │                            generate-summary
+              │                            --dry-run
+              │                                 │
+              │                                 ▼
+              │                            翻译 diff 给客户
+              │                                 │
+              │                                 ▼
+              │                            客户确认?
+              │                                 │
+              │                            ┌────┴────┐
+              │                            │         │
+              │                            否        是
+              │                            │         │
+              │                            ▼         ▼
+              │                            不执行   generate-summary
+              │                            等下次   真改
+              │                                 │
+              │                                 ▼
+              │                            同样流程
+              │                            给 generate-labels
+              │                                 │
+              ▼                                 ▼
+           等下次                            等下次
 ```
 
 ### 场景 1：客户让 AI 录入订餐
@@ -479,6 +532,12 @@ These rules MUST NOT be violated:
 12. **No duplicate per-100g data**: 用户饮食计划表不重复配餐总量表的"每100g"基础值。统一用 VLOOKUP 引用，禁止把基础值写两遍。
 13. **Customer edits 份量g only**: 客户只能改每食物的"份量g"和"用户备注"这类业务字段。聚合列、热量列、营养要素列全是公式（VLOOKUP 引用 + SUM）。"每100g"基础值是脚本/AI 写入的脚本侧数据，不该让客户手动改。
 14. **必填字段不允许自动反推 (该餐次相关必填 + 联系电话, create-order 按餐次评估)**: AI 必须主动反问客户拿值，不准用任何公式/规则自动填入。客户可以填"未定"占位符，但 create-order 前必须把"该餐次的 3 必填 + 联系电话"补成真值 (2.1 起: 阻断范围从 global 8 必填改成 per-slot 4 必填, 跟"一餐一行" 数据模型对齐, 单餐用户场景下不订那餐的 3 必填不再卡本餐下单).
+
+    **例子 — 单午餐用户 (e.g. 小寒) 订午餐**:
+    - 档案: 午餐 3 必填真值 (目标热量 390 / 配送地址 汇景新城 / 配送时间 11:30-12:00) + 联系电话 18900000404 + 晚餐 3 必填 = "未定" 占位
+    - 评估: create-order 阻断范围 = 该餐次的 3 必填 + 联系电话 = 4 字段. 午餐这 4 项都 ok, 通过.
+    - 结论: 客户只订午餐, 晚餐 3 必填 = "未定" 不阻断 create-order 午餐. 跟 2.0 旧行为 (global 8 必填全 ok 才下单) 不一样.
+    - 反例: 同一用户 create-order 晚餐时, 晚餐 3 必填 = "未定", 触发 per-slot 阻断. `get-user` 会输出 `可录入订单(晚餐)=false` + `占位字段(晚餐)=[晚餐目标热量, 晚餐配送地址, 晚餐配送时间]`. AI 拿到后反问客户拿真值, 调 update-user 补齐, 然后再 create-order.
 15. **一餐一行**: 订单流水中 1 用户 1 天 N 餐 = N 行（一行 = 一餐），不再用 `|` 分隔餐次。
 
 ## Cross-Platform Storage

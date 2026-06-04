@@ -1,4 +1,4 @@
-client-meal-helper skill 2.0 — 客户电脑部署指南
+client-meal-helper skill 2.2 — 客户电脑部署指南
 ==============================================
 
 ## 解压
@@ -11,17 +11,56 @@ client-meal-helper skill 2.0 — 客户电脑部署指南
 ```bash
 # macOS/Linux 示例
 mkdir -p ~/.codex/skills
-unzip client-meal-helper-v2.0.zip -d ~/.codex/skills/
+unzip client-meal-helper-v2.2.zip -d ~/.codex/skills/
 # 确认解压后是 ~/.codex/skills/client-meal-helper/SKILL.md
 ```
 
-## 验证部署
+> 升级前先看 "升级 vendor 时保留改动" 一节.
 
-打开 minimax code, 让 minimax 加载 skill, 然后问 minimax:
+## 前置检查 (2.2 起)
 
-"客户是 AI 新手, 你怎么帮客户跑这个 skill?"
+跑 init 前请确认 3 件事:
 
-minimax 应该返回 1) 主动问客户存储位置, 2) 跑 init_meal_workbook.py, 3) 后续命令的流程.
+### 1. WPS 锁文件 (重要)
+
+跑 `init` / `create-user` / `create-order` 之前, 确认客户没在 WPS / Excel 里打开 `配餐工作表.xlsx`.
+
+WPS 打开 xlsx 时会创建 `~$配餐工作表.xlsx` 锁文件. 2.2 起, skill 检测到这个锁文件会 raise `FriendlyError("WPS 还在打开 {filename}, 请先关 WPS 再试")` 而不是裸 PermissionError, 避免难懂.
+
+**检查命令**:
+```bash
+# Windows
+Get-ChildItem 配餐工作表.xlsx | Where-Object { $_.Name.StartsWith("~$") }
+
+# macOS/Linux
+ls -la | grep '~\$'
+```
+
+如果输出含 `~$配餐工作表.xlsx` → 先关 WPS, 再跑命令.
+
+### 2. Python 版本
+
+skill 2.2 需要 Python 3.8+. 检查命令:
+
+```bash
+python --version
+# 或
+python3 --version
+```
+
+如果版本 < 3.8, 请升级:
+- macOS: `brew install python@3.11`
+- Windows: 从 python.org 下载 3.11+
+- Linux: 用系统包管理器 (apt/dnf/yum)
+
+### 3. 跨平台路径
+
+skill 自动处理:
+- Windows 路径: `C:\Users\...\配餐工作区\` 或 `D:\work\...\`
+- macOS/Linux 路径: `/Users/.../配餐工作区/` 或 `~/Documents/配餐/`
+- 相对路径: 在 init 时用, 会被 `Path.resolve()` 规范化
+
+注意: **PowerShell 调用 vendor 时中文路径要 UTF-8 编码**, 见 "PowerShell 调 vendor 注意事项".
 
 ## 第一次使用
 
@@ -34,19 +73,128 @@ minimax 第一次跑命令时会主动问客户: "你希望把配餐文件存在
 
 - `SKILL.md` — minimax AI 自动加载, 知道 skill 能力 + 12 个命令
 - `DEPLOYMENT.md` — minimax 开发者 (你) 部署/调试/上手用
-- `scripts/test-script.md` — T0-T13 完整测试脚本 (验收用)
+- `scripts/test-script.md` — T0-T14 完整测试脚本 (验收用)
 - `scripts/*.py` — 12 个命令的 Python 实现
+- `scripts/build.py` — (2.2 新增) zip 打包校验工具
+- `scripts/tests/` — (2.2 新增) 单元测试 (pytest)
 
 ## 系统要求
 
 - Python 3.8+
-- 无第三方依赖 (只用了 stdlib: zipfile / xml.etree / argparse)
+- pytest (2.2 起: 跑 `pytest` 验证 23 个单元测试, 1-2 秒出结果)
+- 无第三方运行时依赖 (skill 本身只用了 stdlib: zipfile / xml.etree / argparse)
 - 跨平台: macOS / Linux / Windows 都行
 - 中文字段名 / sheet 名都 OK
+
+## 升级 vendor 时保留改动 (2.2 起)
+
+vendor 升级 (e.g. 2.1 → 2.2) 时, 如果客户 / 部署者之前修过 vendor 文件, 这些改动会被新 zip 覆盖. 2.2 起, 推荐两种方式保留改动:
+
+### 方案 A: git init (推荐)
+
+```bash
+cd C:\Users\User\.codex\skills\client-meal-helper
+git init
+git add -A
+git commit -m "before vendor upgrade"
+# (覆盖新版本 vendor 文件后)
+git status  # 看到冲突/未跟踪文件
+git diff    # 看具体改动
+# 选择性合并: git checkout --patch <file>
+```
+
+升级步骤:
+1. `git init` + 首次 commit (baseline)
+2. 解压新 vendor zip 覆盖旧文件
+3. `git status` 看 vendor 升级带来的新文件 + 老文件改动
+4. 客户的本地改动 vs vendor 升级改动可能冲突 → 手动解决
+
+### 方案 B: 打 zip 备份
+
+```bash
+cd C:\Users\User\.codex\skills
+# 备份整个 client-meal-helper/ 目录
+Compress-Archive -Path client-meal-helper -DestinationPath client-meal-helper-backup-2026-06-05.zip
+```
+
+升级步骤:
+1. 备份整个目录 (上面)
+2. 删除 `client-meal-helper/`
+3. 解压新 zip 到 `client-meal-helper/`
+4. 如果客户有改动, 手动从备份 zip 提取
+
+### 方案 C: 用 build.py 校验新 zip 干净 (2.2 起)
+
+vendor 升级前, 跑 build.py 校验新 zip 是干净的 (只含 client-meal-helper/ 目录 + 子文件, 没有 .git / __pycache__ / 客户工作区文件):
+
+```bash
+cd C:\Users\User\.codex\skills\client-meal-helper
+python scripts/build.py check --zip ..\client-meal-helper-v2.2.zip
+# 预期: "✅ ZIP 干净: ..\client-meal-helper-v2.2.zip (0.10 MB, root='client-meal-helper')"
+
+# 重新打 zip (从当前 vendor 源目录):
+python scripts/build.py build --output dist\client-meal-helper-v2.2.zip
+```
+
+build.py 会拒绝不干净的 zip (有 .git / __pycache__ / 客户工作区 / 绝对路径), 保证 vendor 升级安全.
+
+## PowerShell 调 vendor 注意事项 (2.2 起)
+
+Windows 上用 PowerShell 调 vendor 命令时, 注意 3 件事:
+
+### 1. 中文参数编码
+
+PowerShell 5.1 默认 ANSI 编码 (GBK/CP936), 调用 vendor 时如果用中文参数 (e.g. `--用户姓名 张三`), 需要确保 console 是 UTF-8:
+
+```powershell
+# 临时 (本次 session):
+chcp 65001
+
+# 永久 (修改 profile):
+$PSDefaultParameterValues['Out-File:Encoding'] = 'utf8'
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+```
+
+或者用 `python` 直接调 (Python 内部用 UTF-8):
+
+```powershell
+python scripts\manage_user_archive.py --workspace $workspace create-user --用户姓名 张三 --联系电话 13800000001 --午餐目标热量kcal 500 --晚餐目标热量kcal 500 --午餐配送地址 "上海" --晚餐配送地址 "上海" --午餐配送时间 "11:30-12:00" --晚餐配送时间 "17:30-18:00"
+```
+
+### 2. ~$ 锁文件陷阱
+
+WPS / Excel 打开 xlsx 时, 会在同目录创建 `~$配餐工作表.xlsx` 隐藏锁文件. 如果客户同时:
+- 在 WPS 里打开 `配餐工作表.xlsx`
+- minimax 跑 `create-order` 命令试图写同一个文件
+
+2.2 起, skill 会 raise `FriendlyError("WPS 还在打开 配餐工作表.xlsx, 请先关 WPS 再试")` 而不是裸 PermissionError. 客户处理: 关 WPS, 再跑命令.
+
+### 3. 路径分隔符
+
+PowerShell 接受 `\` 和 `/` 两种路径分隔符. 推荐统一用 `\` (Windows 原生):
+
+```powershell
+# ✅ 正确
+python scripts\init_meal_workbook.py --workspace C:\Users\客户\Documents\配餐\
+
+# ✅ 也行
+python scripts/init_meal_workbook.py --workspace "C:/Users/客户/Documents/配餐/"
+
+# ❌ 容易出错 (带空格没引号)
+python scripts\init_meal_workbook.py --workspace C:\Users\客户\Documents\配餐 文件夹
+```
+
+### 4. 后台任务 (CI / 自动跑)
+
+如果要在 CI / 定时任务里跑 vendor 命令, 用 `Start-Process` 替代直接调, 避免 console 编码问题:
+
+```powershell
+Start-Process python -ArgumentList "scripts\init_meal_workbook.py", "--workspace", $workspace -NoNewWindow -Wait
+```
 
 ## 反馈
 
 - 问题: minimax 加载失败? → 看 minimax 错误日志
-- 命令报错: 跑 `scripts/test-script.md` T0-T13 看哪步失败
+- 命令报错: 跑 `python -m pytest scripts/tests/` 看哪步失败 (2.2 起, 1-2 秒出结果)
+- 集成测试: 跑 `python scripts/test-script.md` T0-T14 看哪步失败
 - 客户操作: 让客户在 minimax 对话里直接说 (minimax 加载 skill 后会自动调命令)
-
