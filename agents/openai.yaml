@@ -1,0 +1,4 @@
+interface:
+  display_name: "Client Meal Helper"
+  short_description: "Daily meal prep assistant for client catering"
+  default_prompt: "Use $client-meal-helper to initialize or update today's local 配餐工作表.xlsx meal prep workflow and export xlsx summary/label files."

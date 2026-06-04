@@ -1,0 +1,52 @@
+client-meal-helper skill 2.0 — 客户电脑部署指南
+==============================================
+
+## 解压
+
+把整个 `client-meal-helper/` 目录解压到 minimax code 的 skills 目录下:
+
+- **macOS/Linux**: `~/.codex/skills/client-meal-helper/`
+- **Windows**: `%USERPROFILE%\.codex\skills\client-meal-helper\`
+
+```bash
+# macOS/Linux 示例
+mkdir -p ~/.codex/skills
+unzip client-meal-helper-v2.0.zip -d ~/.codex/skills/
+# 确认解压后是 ~/.codex/skills/client-meal-helper/SKILL.md
+```
+
+## 验证部署
+
+打开 minimax code, 让 minimax 加载 skill, 然后问 minimax:
+
+"客户是 AI 新手, 你怎么帮客户跑这个 skill?"
+
+minimax 应该返回 1) 主动问客户存储位置, 2) 跑 init_meal_workbook.py, 3) 后续命令的流程.
+
+## 第一次使用
+
+minimax 第一次跑命令时会主动问客户: "你希望把配餐文件存在哪里?"
+客户给路径后, minimax 跑 `init_meal_workbook.py --workspace <路径>` 创建主簿 (3 sheet) + state.json.
+
+完整 15 项验收 checklist 见 DEPLOYMENT.md 第 6 节.
+
+## 关键文件
+
+- `SKILL.md` — minimax AI 自动加载, 知道 skill 能力 + 12 个命令
+- `DEPLOYMENT.md` — minimax 开发者 (你) 部署/调试/上手用
+- `scripts/test-script.md` — T0-T13 完整测试脚本 (验收用)
+- `scripts/*.py` — 12 个命令的 Python 实现
+
+## 系统要求
+
+- Python 3.8+
+- 无第三方依赖 (只用了 stdlib: zipfile / xml.etree / argparse)
+- 跨平台: macOS / Linux / Windows 都行
+- 中文字段名 / sheet 名都 OK
+
+## 反馈
+
+- 问题: minimax 加载失败? → 看 minimax 错误日志
+- 命令报错: 跑 `scripts/test-script.md` T0-T13 看哪步失败
+- 客户操作: 让客户在 minimax 对话里直接说 (minimax 加载 skill 后会自动调命令)
+

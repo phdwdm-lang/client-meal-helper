@@ -1,0 +1,35 @@
+{
+  "templateName": "用户每日订餐数据",
+  "fileType": "xlsx-sheet-and-json-state",
+  "sheetName": "用户每日订餐数据",
+  "headerRow": 0,
+  "freeze": { "rowCount": 1, "colCount": 0 },
+  "columns": [
+    { "key": "date", "name": "日期", "type": "date-string", "required": true, "width": 110, "styleToken": "requiredYellow" },
+    { "key": "userId", "name": "用户编号", "type": "string", "required": true, "width": 90, "styleToken": "requiredYellow" },
+    { "key": "userName", "name": "用户姓名", "type": "string", "required": true, "width": 100, "styleToken": "requiredYellow" },
+    { "key": "isOrdered", "name": "是否订餐", "type": "string", "required": true, "width": 90, "styleToken": "requiredYellow", "allowedValues": ["是", "否"] },
+    { "key": "mealSlots", "name": "订餐餐次", "type": "string", "requiredWhen": "是否订餐=是", "width": 120, "styleToken": "requiredYellow", "allowedValues": ["午餐", "晚餐", "午餐|晚餐"], "normalizationNote": "User input may use |、，, / as separators; normalize to | before matching." },
+    { "key": "dailyCalories", "name": "每日可摄入热量kcal", "type": "positive-number", "required": true, "width": 140, "styleToken": "requiredYellow" },
+    { "key": "lunchTargetCalories", "name": "午餐目标热量kcal", "type": "positive-number", "required": true, "width": 140, "styleToken": "requiredYellow" },
+    { "key": "dinnerTargetCalories", "name": "晚餐目标热量kcal", "type": "positive-number", "required": true, "width": 140, "styleToken": "requiredYellow" },
+    { "key": "gender", "name": "性别", "type": "string", "required": false, "width": 80, "styleToken": "optionalGray" },
+    { "key": "age", "name": "年龄", "type": "number", "required": false, "width": 80, "styleToken": "optionalGray" },
+    { "key": "heightCm", "name": "身高cm", "type": "number", "required": false, "width": 90, "styleToken": "optionalGray" },
+    { "key": "weightKg", "name": "体重kg", "type": "number", "required": false, "width": 90, "styleToken": "optionalGray" },
+    { "key": "bmi", "name": "BMI", "type": "number", "required": false, "width": 80, "styleToken": "optionalGray" },
+    { "key": "bodyFatRate", "name": "体脂率%", "type": "number", "required": false, "width": 90, "styleToken": "optionalGray" },
+    { "key": "phone", "name": "联系电话", "type": "string", "warningIfEmpty": true, "width": 130, "styleToken": "warningRed" },
+    { "key": "address", "name": "配送地址", "type": "string", "warningIfEmpty": true, "width": 260, "styleToken": "warningRed", "wrapText": true },
+    { "key": "deliveryTime", "name": "配送时间", "type": "string", "warningIfEmpty": true, "width": 130, "styleToken": "warningRed" },
+    { "key": "userNote", "name": "用户备注", "type": "string", "required": false, "width": 220, "styleToken": "warningRed", "wrapText": true }
+  ],
+  "styles": {
+    "tokens": {
+      "requiredYellow": "FFFFE599",
+      "optionalGray": "FFD9D9D9",
+      "warningRed": "FFF4CCCC"
+    },
+    "header": { "bold": true, "horizontalAlign": "center", "verticalAlign": "center", "wrapText": true }
+  }
+}

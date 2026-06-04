@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "dataSource": {
+    "type": "xlsx",
+    "fileName": "配餐工作表.xlsx",
+    "businessDataStoredInJson": false
+  },
+  "policies": {
+    "firstVersionRequiresStandardStructure": true,
+    "matchColumnsByHeader": true,
+    "allowColumnReorder": false,
+    "allowUserAddedColumns": false,
+    "preserveUnknownColumns": false,
+    "detectHeaderRow": false,
+    "doNotUseFixedColumnIndex": true,
+    "autoFuzzyMatch": false
+  },
+  "sheets": {
+    "用户每日订餐数据": {
+      "aliases": ["每日订单", "订餐数据", "用户订餐"],
+      "headerRow": 1,
+      "fields": {
+        "core": ["日期", "用户姓名", "是否订餐", "订餐餐次", "每日可摄入热量kcal"],
+        "conditionalCore": {
+          "订餐餐次包含午餐": ["午餐目标热量kcal"],
+          "订餐餐次包含晚餐": ["晚餐目标热量kcal"]
+        },
+        "recommended": ["用户编号", "联系电话", "配送地址", "配送时间"],
+        "optional": ["性别", "年龄", "身高cm", "体重kg", "BMI", "体脂率%", "用户备注"]
+      }
+    },
+    "每日标准餐": {
+      "aliases": ["标准餐", "每日菜单", "标准餐数据"],
+      "headerRow": 1,
+      "fields": {
+        "core": ["日期", "餐次", "标准餐名称", "食物名称", "标准重量g", "每100g热量kcal"],
+        "recommended": ["标准餐热量kcal", "食物类别", "每100g蛋白质g", "每100g脂肪g", "每100g碳水化合物g"],
+        "optional": ["备注"]
+      }
+    },
+    "配餐计划汇总表": {
+      "aliases": ["配餐汇总", "汇总表", "配餐计划"],
+      "generated": true,
+      "layout": "two-section-summary"
+    }
+  },
+  "fieldAliases": {
+    "用户姓名": ["姓名", "客户姓名", "订餐人"],
+    "联系电话": ["手机号", "手机号码", "电话"],
+    "配送地址": ["地址", "送餐地址", "收货地址"],
+    "配送时间": ["送达时间", "送餐时间", "配送时段"],
+    "用户备注": ["备注", "客户备注", "饮食备注"],
+    "订餐餐次": ["餐次", "订餐时段", "午晚餐"]
+  },
+  "generatedSheets": {
+    "mainWorkbook": {
+      "oneMealSlotPerSheet": true,
+      "sheetNamePattern": "YYYY-MM-DD 餐次"
+    },
+    "outputWorkbook": {
+      "fileName": "输出/配餐计划汇总表.xlsx",
+      "oneMealSlotPerSheet": true,
+      "sheetNamePattern": "YYYY-MM-DD 餐次"
+    }
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "templateName": "配餐计划汇总表",
+  "fileType": "xlsx-template-and-generated-sheets",
+  "workbookFileName": "配餐工作表.xlsx",
+  "sheetName": "配餐计划汇总表",
+  "rowGroupPattern": "YYYY-MM-DD 餐次",
+  "existingFilePolicy": "overwrite generated outputs after recalculation",
+  "layout": {
+    "titleRow": 0,
+    "summaryRow": 1,
+    "blankRowAfterSummary": 2,
+    "totalSectionRow": 3,
+    "totalHeaderRow": 4,
+    "userSectionRow": "after-total-table-plus-one-blank-row",
+    "userHeaderRow": "user-section-row-plus-one"
+  },
+  "topSummary": ["日期", "餐次", "标准餐名称", "标准餐热量kcal", "订餐人数"],
+  "totalTable": {
+    "sectionTitle": "一、配餐总量表",
+    "columns": [
+      { "key": "foodName", "name": "食物名称", "type": "string", "width": 160 },
+      { "key": "foodCategory", "name": "食物类别", "type": "string", "width": 100 },
+      { "key": "standardWeight", "name": "标准重量g", "type": "number", "width": 110 },
+      { "key": "totalWeight", "name": "总重量g", "type": "number", "width": 110, "valueRule": "sum all generated user rows for the corresponding 食物N份量g column" },
+      { "key": "caloriesPer100g", "name": "每100g热量kcal", "type": "number", "width": 130, "valueRule": "copy directly from 每日标准餐/每100g热量kcal" },
+      { "key": "proteinPer100g", "name": "每100g蛋白质g", "type": "number", "width": 130, "valueRule": "copy directly from 每日标准餐/每100g蛋白质g" },
+      { "key": "fatPer100g", "name": "每100g脂肪g", "type": "number", "width": 120, "valueRule": "copy directly from 每日标准餐/每100g脂肪g" },
+      { "key": "carbsPer100g", "name": "每100g碳水化合物g", "type": "number", "width": 150, "valueRule": "copy directly from 每日标准餐/每100g碳水化合物g" },
+      { "key": "note", "name": "备注", "type": "string", "width": 240, "wrapText": true }
+    ]
+  },
+  "userMealTable": {
+    "sectionTitle": "二、用户饮食计划表",
+    "leadingColumns": [
+      { "key": "userId", "name": "用户编号", "type": "string", "width": 90 },
+      { "key": "userName", "name": "用户姓名", "type": "string", "width": 100 },
+      { "key": "phone", "name": "联系电话", "type": "string", "width": 130 },
+      { "key": "address", "name": "配送地址", "type": "string", "width": 260, "wrapText": true },
+      { "key": "deliveryTime", "name": "配送时间", "type": "string", "width": 130 },
+      { "key": "dailyCalories", "name": "每日可摄入热量kcal", "type": "number", "width": 140 },
+      { "key": "targetMealCalories", "name": "本餐目标热量kcal", "type": "number", "width": 140 },
+      { "key": "actualMealCalories", "name": "本餐套餐热量kcal", "type": "number", "width": 140, "valueRule": "sum 食物N份量g * corresponding 每100g热量kcal / 100 across foods; keep immediately to the right of 本餐目标热量kcal" }
+    ],
+    "dynamicFoodColumnGroup": [
+      { "key": "foodName", "namePattern": "食物{zhIndex}", "type": "string", "width": 130 },
+      { "key": "foodWeight", "namePattern": "食物{zhIndex}份量g", "type": "user-editable-number", "width": 100 },
+      { "key": "foodCalories", "namePattern": "食物{zhIndex}热量kcal", "type": "number", "width": 120, "valueRule": "食物{zhIndex}份量g * corresponding 每100g热量kcal / 100" }
+    ],
+    "trailingColumns": [
+      { "key": "totalWeight", "name": "本餐总重量g", "type": "number", "width": 120, "valueRule": "sum all 食物N份量g values in the same row" },
+      { "key": "protein", "name": "蛋白质g", "type": "number", "width": 90, "valueRule": "sum 食物N份量g * corresponding 每100g蛋白质g / 100" },
+      { "key": "fat", "name": "脂肪g", "type": "number", "width": 90, "valueRule": "sum 食物N份量g * corresponding 每100g脂肪g / 100" },
+      { "key": "carbs", "name": "碳水化合物g", "type": "number", "width": 120, "valueRule": "sum 食物N份量g * corresponding 每100g碳水化合物g / 100" },
+      { "key": "userNote", "name": "用户备注", "type": "string", "width": 220, "wrapText": true }
+    ]
+  },
+  "formulaPolicy": {
+    "userEditableFields": [],
+    "computedValueFields": ["总重量g", "食物N热量kcal", "本餐套餐热量kcal", "本餐总重量g", "蛋白质g", "脂肪g", "碳水化合物g"],
+    "visibleReferenceComputedFields": ["食物N热量kcal"],
+    "doNotShowProcessFields": ["缩放比例", "热量差值kcal", "达标率%", "标准餐明细热量kcal"],
+    "nutritionBaseSource": "配餐总量表每100g营养字段",
+    "localOutputMapping": "The 配餐计划汇总表 sheet in 配餐工作表.xlsx is the confirmed visual template. Generated meal-slot sheets are written into 配餐工作表.xlsx and exported to 输出/配餐计划汇总表.xlsx."
+  },
+  "generationPolicy": {
+    "scaleBase": "standard meal detail calories derived from food rows (see calculation-rules.md)",
+    "rounding": "5g increments",
+    "autoAdjust": true,
+    "targetAbsoluteCalorieGap": 10,
+    "acceptableAbsoluteCalorieGap": 20,
+    "nominalStandardMealCaloriesPolicy": "标准餐热量kcal is reference/warning only, not the default scaling base",
+    "algorithmRef": "See references/calculation-rules.md for complete scale factor, deterministic adjustment algorithm, and adjustment priority rules."
+  },
+  "postGenerationValidation": {
+    "validateFields": true,
+    "validateFormulas": false,
+    "checks": [
+      "visible user meal plan columns match the standard leading/dynamic/trailing order",
+      "食物N热量kcal values are generated numbers",
+      "本餐套餐热量kcal values are generated numbers",
+      "本餐总重量g values are generated numbers",
+      "蛋白质g/脂肪g/碳水化合物g values are generated numbers",
+      "process-only fields are not visible"
+    ],
+    "detailRef": "See references/calculation-rules.md for formula specification details."
+  },
+  "freeze": { "rowCount": 0, "colCount": 0, "note": "Do not freeze 配餐计划汇总表 by default." },
+  "readability": {
+    "wrapText": true,
+    "rowHeights": {
+      "titleRow": 38,
+      "summaryRow": 28,
+      "sectionRows": 36,
+      "headerRows": 50,
+      "foodRows": 42,
+      "userRows": 46
+    },
+    "applyTo": ["section rows", "header rows", "address column", "note columns", "long food/nutrition columns"]
+  },
+  "styles": {
+    "tokens": {
+      "titleBlue": "FFB7DEE8",
+      "totalOrange": "FFFCE4D6",
+      "userGreen": "FFD9EAD3",
+      "warningRed": "FFF4CCCC"
+    },
+    "title": { "bold": true, "fontSize": 14, "bgColor": "FFB7DEE8", "horizontalAlign": "center", "verticalAlign": "center" },
+    "totalSection": { "bold": true, "bgColor": "FFFCE4D6", "horizontalAlign": "center", "verticalAlign": "center", "wrapText": true },
+    "userSection": { "bold": true, "bgColor": "FFD9EAD3", "horizontalAlign": "center", "verticalAlign": "center", "wrapText": true }
+  }
+}

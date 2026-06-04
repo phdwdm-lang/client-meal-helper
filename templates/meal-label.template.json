@@ -1,0 +1,32 @@
+{
+  "templateName": "配餐便签打印模板",
+  "fileType": "xlsx-output",
+  "defaultLocation": "local output directory",
+  "fileNamePattern": "YYYY-MM-DD_餐次_配餐便签打印模板.xlsx",
+  "sheetName": "配餐便签打印",
+  "headerRow": 0,
+  "instructionRow": "none",
+  "freeze": { "rowCount": 1, "colCount": 0 },
+  "columns": [
+    { "key": "userName", "name": "用户姓名", "type": "string", "width": 100 },
+    { "key": "mealCalories", "name": "本餐卡路里量kcal", "type": "number", "width": 140 },
+    { "key": "protein", "name": "蛋白质g", "type": "number", "width": 90 },
+    { "key": "fat", "name": "脂肪g", "type": "number", "width": 90 },
+    { "key": "carbs", "name": "碳水化合物g", "type": "number", "width": 120 },
+    { "key": "foodPackage", "name": "套餐食物", "type": "string", "width": 520, "wrapText": true }
+  ],
+  "generationRules": [
+    "Do not output 用户编号.",
+    "Do not output phone, address, delivery time, body data, scale factor, meal slot, or 食用提示.",
+    "Generate the final label workbook after the local 配餐工作表.xlsx workflow generates meal-slot summaries.",
+    "Do not add a second instruction row; label tables contain only row 1 headers and final label data.",
+    "Create the label as an independent local xlsx file.",
+    "Use 本餐套餐热量kcal for 本餐卡路里量kcal.",
+    "套餐食物 format is 食物名称 + 最终分量g, separated by Chinese semicolon ；.",
+    "Preserve standard meal food order."
+  ],
+  "styles": {
+    "tokens": { "requiredYellow": "FFFFE599" },
+    "header": { "bold": true, "bgColor": "FFFFE599", "horizontalAlign": "center", "verticalAlign": "center", "wrapText": true }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "templateName": "每日标准餐",
+  "fileType": "xlsx-sheet-and-json-state",
+  "sheetName": "每日标准餐",
+  "headerRow": 0,
+  "freeze": { "rowCount": 1, "colCount": 0 },
+  "columns": [
+    { "key": "date", "name": "日期", "type": "date-string", "required": true, "width": 110, "styleToken": "requiredYellow" },
+    { "key": "mealSlot", "name": "餐次", "type": "string", "required": true, "width": 90, "styleToken": "requiredYellow", "allowedValues": ["午餐", "晚餐"] },
+    { "key": "standardMealName", "name": "标准餐名称", "type": "string", "required": true, "width": 160, "styleToken": "requiredYellow" },
+    { "key": "standardMealCalories", "name": "标准餐热量kcal", "type": "positive-number", "required": true, "width": 130, "styleToken": "requiredYellow" },
+    { "key": "foodName", "name": "食物名称", "type": "string", "required": true, "width": 160, "styleToken": "requiredYellow" },
+    { "key": "foodCategory", "name": "食物类别", "type": "string", "required": false, "width": 100, "styleToken": "optionalGray", "note": "Recommended: the auto-adjust algorithm uses food category for priority ordering (staple > protein > vegetable). Falls back to row-order only when absent." },
+    { "key": "standardWeight", "name": "标准重量g", "type": "positive-number", "required": true, "width": 110, "styleToken": "requiredYellow" },
+    { "key": "caloriesPer100g", "name": "每100g热量kcal", "type": "positive-number", "required": true, "width": 130, "styleToken": "requiredYellow" },
+    { "key": "proteinPer100g", "name": "每100g蛋白质g", "type": "number", "required": true, "allowZero": true, "width": 130, "styleToken": "requiredYellow" },
+    { "key": "fatPer100g", "name": "每100g脂肪g", "type": "number", "required": true, "allowZero": true, "width": 120, "styleToken": "requiredYellow" },
+    { "key": "carbsPer100g", "name": "每100g碳水化合物g", "type": "number", "required": true, "allowZero": true, "width": 150, "styleToken": "requiredYellow" },
+    { "key": "note", "name": "备注", "type": "string", "required": false, "width": 240, "styleToken": "warningRed", "wrapText": true }
+  ],
+  "validationRules": [
+    "Same date + same meal slot must have exactly one 标准餐名称.",
+    "Same date + same meal slot must have exactly one 标准餐热量kcal.",
+    "Nutrition fields are per-100g values: 每100g热量kcal, 每100g蛋白质g, 每100g脂肪g, 每100g碳水化合物g.",
+    "Food order is sheet row order; do not add 食物序号.",
+    "Do not merge cells.",
+    "Every food row must repeat date, meal slot, standard meal name, and standard meal calories. Do not leave these columns empty even when multiple foods share the same standard meal.",
+    "When AI estimates per-100g nutrition values, write AI估算，待核验 in 备注, or append it to existing notes."
+  
+  ],
+  "styles": {
+    "tokens": {
+      "requiredYellow": "FFFFE599",
+      "optionalGray": "FFD9D9D9",
+      "warningRed": "FFF4CCCC"
+    },
+    "header": { "bold": true, "horizontalAlign": "center", "verticalAlign": "center", "wrapText": true }
+  }
+}
